@@ -1,142 +1,165 @@
-[![](https://jitpack.io/v/liudao01/LibTest.svg)](https://jitpack.io/#liudao01/LibTest)
-# 主要功能 1 查看网络请求地址  2 收集carsh 3 切换服务器ip 
-# 最新版本 看上面那个小按钮 点一下就知道
-# 效果图 网络的  
- ![img](https://github.com/liudao01/LibTest/blob/master/demo.gif)
-## 好处  给后端人员看  自己也不用每次看开发工具
-# 这里是[![](https://jitpack.io/v/liudao01/LibTest.svg)](https://jitpack.io/#liudao01/LibTest)版本的  (自用的 贡献出来)  这个版本号看发布的版本
+# LibTest
 
-***************测试工具库  集成步骤**************
+[![](https://jitpack.io/v/liudao01/LibTest.svg)](https://jitpack.io/#liudao01/LibTest)
+
+Android 调试工具库：悬浮窗查看网络请求、收集 Crash、切换服务器 IP。方便开发自查，也适合给后端同事看请求数据。
+
+**最新版本**：点击上方 JitPack 徽章即可查看。当前文档示例使用 `v1.6.3`。
+
+## 效果演示
+
+![demo](demo.gif)
+
+## 功能一览
+
+| 功能 | 说明 |
+| --- | --- |
+| 网络请求查看 | 悬浮窗展示请求地址、方法、响应等 |
+| Crash 收集 | 调试过程中捕获异常信息 |
+| IP 切换 | 在多个测试/正式环境地址间快速切换 |
+
+Release 包通过 `mylibrary-no-op` 空实现接入，正式包不会打入调试代码。
 
 ---
-具体版本看这里 [![](https://jitpack.io/v/liudao01/LibTest.svg)](https://jitpack.io/#liudao01/LibTest)
 
-2020.7.28 更新 
+## 快速接入
+
+### 1. 添加仓库
+
+根目录 `build.gradle`：
+
+```gradle
+allprojects {
+    repositories {
+        // ...
+        maven { url 'https://jitpack.io' }
+    }
+}
 ```
+
+### 2. 添加依赖
+
+模块 `build.gradle`：
+
+```gradle
+dependencies {
     debugImplementation 'com.github.liudao01.LibTest:myLib:v1.6.3'
-    releaseImplementation 'com.github.liudao01.LibTest:mylibrary-no-op:v1.6.3'
+    releaseImplementation 'com.github.liudao01.LibTest:mylibrary-no-op:v1.6.3'
+}
 ```
 
+若还有自定义 `buildTypes`（如 `dev`、`uat`），对这些变体也使用正式调试库：
 
-如果buildTypes存在dev  uat 等自己添加的buildTypes 那么需要按照如下的样式写
-```
-//调试工具库
+```gradle
+dependencies {
     debugImplementation 'com.github.liudao01.LibTest:myLib:v1.6.3'
     uatImplementation 'com.github.liudao01.LibTest:myLib:v1.6.3'
     devImplementation 'com.github.liudao01.LibTest:myLib:v1.6.3'
     releaseImplementation 'com.github.liudao01.LibTest:mylibrary-no-op:v1.6.3'
+}
 ```
 
-使用这种方式集成 release 打包的时候不会把代码打进去
+### 3. Manifest 配置
+
+在 `AndroidManifest.xml` 根节点增加 `tools` 命名空间，并按需处理属性冲突：
+
+```xml
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    ...>
+
+    <application
+        android:supportsRtl="true"
+        tools:replace="android:icon,android:name,android:theme,android:allowBackup,android:supportsRtl,android:label"
+        ...>
+        ...
+    </application>
+</manifest>
+```
+
+### 4. 悬浮窗权限
+
+在启动页 / 欢迎页申请悬浮窗权限（也可手动开启）：
+
+```java
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+    if (!Settings.canDrawOverlays(this)) {
+        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+        intent.setData(Uri.parse("package:" + getPackageName()));
+        startActivity(intent);
+    }
+}
+```
+
+> 首次打开若无悬浮窗权限：授权后需完全关闭应用再重新打开，调试工具才会出现。
+
 ---
 
+## 初始化
 
-## 引入
-Add it in your root build.gradle at the end of repositories:
-
-	allprojects {
-		repositories {
-			...
-			maven { url 'https://jitpack.io' }
-		}
-	}
-Step 2. Add the dependency
-
-	dependencies {
-	       
-   	 debugImplementation 'com.github.liudao01.LibTest:myLib:v1.6.3'
-   	 releaseImplementation 'com.github.liudao01.LibTest:mylibrary-no-op:v1.6.3'
-	}
-Share this release:
-
-## 在 application 加上
-根目录加上android:supportsRtl="true"
-     tools:replace="android:icon,android:name,android:theme,android:allowBackup,android:supportsRtl,android:label"
-     
- # 在AndroidManifest 根目录 增加 如下
- 
- 
-         xmlns:tools="http://schemas.android.com/tools"
-         
-         
-## 在你自己的 welcome页面 (第一个页面) 使用下面的代码
-
+在 `Application` 中初始化（建议仅 Debug 开启）：
 
 ```java
-# 做一下悬浮窗判断
-    在起始页面 或者欢迎页面加入下面代码,或者你自己
-    手动加上悬浮窗权限也行 建议用这种方式自动判断
-    /**
-         * 开始的时候 的权限 判断是否可以让悬浮窗 悬浮到所有应用的前面
-         */
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (!Settings.canDrawOverlays(this)) {
-                Intent drawOverlaysSettingsIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
-                drawOverlaysSettingsIntent.setData(Uri.parse("package:" + getPackageName()));
-                startActivity(drawOverlaysSettingsIntent);
-            }
-        }
-	
+if (LogUtil.DEBUG) {
+    // 启动调试工具
+    TestLibUtil.getInstance().startUtil(this);
+
+    // 可选：初始化 IP 切换列表
+    IPinit();
+}
+
+private void IPinit() {
+    List<IpConfigBeen> list = new ArrayList<>();
+    // 参数：地址、名称、是否默认选中
+    list.add(new IpConfigBeen("http://xx.xx.xx.227:81", "测试服务器", true));
+    list.add(new IpConfigBeen("http://www.xxxxxx.com:8008", "正式接口", false));
+    TestLibUtil.getInstance().initIpSwitchs(getApplicationContext(), list);
+}
 ```
 
-
-## 1,   //初始化测试库  网络请求初始化 IP地址初始化
+获取当前选中的接口前缀：
 
 ```java
-if (LogUtil.DEBUG) {//我这里判断的是否是debug版本
-            //工具类 初始化
-           TestLibUtil.getInstance().startUtil(this);
-            //IP地址初始化  这个用不用都行 你想有切换ip的功能 你就加上下面的代码
-           TestLibConfig.setSwitchs(this, initSwitchs());
-	    IPinit();
-        }
-        
-        
-	 public void IPinit() {
-        List<IpConfigBeen> list = new ArrayList<>();
-        list.add(new IpConfigBeen("http://xx.xx.xx.227:81", "测试服务器", true));//别照抄..你自己的测试服务器地址
-       list.add(new IpConfigBeen("http://www.xxxxxx.com:8008", "正式接口", false));
-        TestLibUtil.getInstance().initIpSwitchs(this.getApplicationContext(), list);
-    }
-______________________________________
+String baseUrl = TestLibUtil.getInstance().getSwitchs(context);
 ```
 
+---
 
-## 2, 如果要有切换ip的功能,设置自己url 在接口地址里面 设置自己的url 
- ```java
- public static String switchs  = TestLibConfig.getSwitchs(MyApplication.getContext());//设置接口地址前缀   获取当前接口 是正式还是测试
- ```
-## 3,发送网络数据  在请求返回结果里面 (这里分两种一种用普通的方式, 另外一种用okhttp 或者retrofit拦截的方式(建议用这种))
- ```java  
- //普通方式 发送网络数据的方法
- 	 HttpTransaction httpBeen;//请求数据都放在这里面了 自己看下里面可以放些什么
-	  httpBeen = new HttpTransaction();
-            httpBeen.setMethod(request.method());//请求方式
-            httpBeen.setUrl(request.urlString());//请求的url (建议get 或者post 都拼上 )
-	    TestLibUtil.getInstance().sendmessage(httpBeen);//发送
-	    
-	    
-// 推荐方式 在Okhttp中加上两行代码
-.addInterceptor(new ChuckInterceptor(MyApplication.getInstance()))
-.addInterceptor(new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY)
+## 上报网络请求
 
-//下面是完整的
-        okHttpClient = new OkHttpClient.Builder()
-                .addInterceptor(new ChuckInterceptor(MyApplication.getInstance()))
-                .addInterceptor(new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
-                .addInterceptor(headerInterceptor)
-                .connectTimeout(DEFAULT_TIMEOUT, TimeUnit.SECONDS)//超时时间
-                .readTimeout(DEFAULT_TIMEOUT, TimeUnit.SECONDS)//超时时间
-                .writeTimeout(DEFAULT_TIMEOUT, TimeUnit.SECONDS)//超时时间
-                .build();
+### 方式一：OkHttp / Retrofit 拦截器（推荐）
 
-        return okHttpClient;
-  
+```java
+OkHttpClient okHttpClient = new OkHttpClient.Builder()
+        .addInterceptor(new ChuckInterceptor(context))
+        .addInterceptor(new HttpLoggingInterceptor()
+                .setLevel(HttpLoggingInterceptor.Level.BODY))
+        // ... 其他拦截器 / 超时配置
+        .build();
 ```
 
-第一次打开因为没有权限 需要把权限打开后 后台把应用关闭 然后再打开就有调试工具了
+### 方式二：手动上报
 
-----end----
+```java
+HttpTransaction httpBeen = new HttpTransaction();
+httpBeen.setMethod(request.method());
+httpBeen.setUrl(request.urlString()); // 建议 GET/POST 都拼完整 URL
+TestLibUtil.getInstance().sendmessage(httpBeen);
+```
 
+---
 
+## 模块说明
 
+| 模块 | 用途 |
+| --- | --- |
+| `myLib` | Debug 实现：悬浮窗、网络日志、IP 切换、Crash |
+| `mylibrary-no-op` | Release 空实现，API 兼容、无调试逻辑 |
+| `app` | Demo 示例工程 |
+
+---
+
+## License
+
+自用工具开源分享，按需取用。
